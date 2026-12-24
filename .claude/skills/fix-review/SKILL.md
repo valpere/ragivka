@@ -828,7 +828,7 @@ Provider: ${ACTIVE_PROVIDER}
 Models:   ${MODEL_R1} | ${MODEL_R2} | ${MODEL_R3}
 Wall time: ${WALL_TIME_MS} ms (vs sum-sequential ${SUM_SEQ_MS} ms — ${SPEEDUP}× speedup)
 
-Unparsed:  ${UNPARSED}          # e.g. "round 1 (glm-5.2:cloud) — carried over by arbiter"; "none"
+Unparsed:  ${UNPARSED}          # e.g. "round 1 (glm-5.4:cloud) — carried over by arbiter"; "none"
 
 Aggregated findings: ${TOTAL}
   3/3 votes: ${THREE_VOTE} (high confidence)
