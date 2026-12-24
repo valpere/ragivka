@@ -5,25 +5,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-# Build both binaries
-go build -v ./...
-
-# Run all tests with race detection and coverage
-go test -v -race -coverprofile=coverage.txt -covermode=atomic ./...
-
-# Run a single package's tests
-go test -v -race ./pkg/obs/...
-
-# Run a single test by name
-go test -v -run TestCalculateCost ./pkg/obs/...
-
-# Lint
-golangci-lint run
-
-# Security scan
-gosec ./...
-govulncheck ./...
-
 # Start infrastructure (PostgreSQL + pgvector + Redis)
 docker compose -f docker/docker-compose.yml up -d
 
@@ -38,21 +19,11 @@ go run ./cmd/worker/
 
 Ragivka is a multi-tenant RAG + workflow orchestration framework built as a statically compiled Go binary. It can run as a single process or split into independent API and Worker processes.
 
-### Seven-layer architecture
-
-```
-Interfaces (Telegram, Web Widget)
-  → App API (Auth/Tenants, Session Manager, Conversations)
-    → Orchestrator (FSM, River Queue, Graph Engine, HITL Gates)
-      → AI Layer (Model Router, Prompt Registry, Structured Output, Guardrails)
-      → RAG Layer (Ingestion, Chunker/Embedder, Hybrid Retrieval, Re-ranker)
-      → Tool Layer (Read / Draft / Write Tools + Audit)
-        → Data Layer (PostgreSQL/pgvector, optional Redis, S3)
-```
+Layer diagram, ER diagram and FSM transitions: `docs/architecture.md`.
 
 ### Two entrypoints
 
-- `cmd/server/` — HTTP server (port `$PORT`, default 8080). Exposes `/health`, `/metrics`; orchestrator/channel routes are registered but return 503 until dependency wiring lands (see below).
+- `cmd/server/` — HTTP server (port `$PORT`, default 8080). Exposes `/health`, `/metrics`; fully wired (see below).
 - `cmd/worker/` — Background River worker (metrics on port `$METRICS_PORT`, default 8081). Fully wired: repositories, `aicore`, retriever, and the River worker pool.
 
 ### Current implementation state
@@ -108,15 +79,6 @@ Cross-tenant queries are an architectural violation regardless of intent.
 Both `cmd/server` and `cmd/worker` call `obs.InitTracer` on startup. If `OTEL_EXPORTER_OTLP_ENDPOINT` is empty, a no-op tracer is used (safe for local dev). TLS is on by default; set `OTEL_EXPORTER_OTLP_INSECURE=true` only for local collectors.
 
 `obs.LogRequestCost` records Prometheus counters and writes a structured JSON cost log to stdout. It falls back to gpt-4o-mini rates for unregistered models.
-
-### Data model overview
-
-All entities are scoped by `tenant_id`. Core tables: `TENANT`, `USER`, `SESSION` (FSM container with `version` for optimistic locking), `MESSAGE`, `DOCUMENT`, `CHUNK` (pgvector + tsvector), `PROMPT_VERSION`, `ARTIFACT`. Async jobs live in River's own `river_job` table (managed by River, not by `migrations/`). `AUDIT_LOG` is specified (NFR-15) but not yet migrated — see Phase 3 above. See `docs/architecture.md` for the full ER diagram and FSM state transitions.
-
-### FSM states
-
-`Active` → `WaitingForHuman` (low confidence / Write Tool requires approval) → `Active` or `Completed`  
-`Active` → `Completed` | `Expired` (inactivity timeout)
 
 ### Requirement tracing
 
