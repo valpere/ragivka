@@ -18,13 +18,13 @@ reviewers:
       model: deepseek-v4.1-flash:cloud    # DeepSeek thinking — primary deliberation
       think: true
     round_2:
-      model: glm-5.2:cloud                # Zhiyu AI thinking — SWE-Bench Pro SOTA, family diversity
+      model: glm-5.4:cloud                # Zhiyu AI thinking — family diversity
       think: true
     round_3:
       model: gemma4:31b-cloud             # Google thinking-capable, arch diversity
       think: false
     # Alternatives (rotate in if a primary stops responding):
-    #   kimi-k2.7-code:cloud       — Moonshot, deeper deliberation but ~6× slower
+    #   mimo-v2.6-flash:cloud      — Xiaomi, valid JSON in canon trials
     #   deepseek-v3.2:cloud        — 671B sparse-attn, GPT-5-class reasoning
     #   nemotron-3-ultra:cloud     — high-throughput reasoning
     #   devstral-small-2:24b-cloud — fast SWE-Bench specialist
